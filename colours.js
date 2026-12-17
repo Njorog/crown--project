@@ -1,15 +1,6 @@
-
-  /* ---------------- helpers ---------------- */
-function hslToHex(h,s,l){
-  s/=100; l/=100;
-  const k = n => (n + h/30) % 12;
-  const a = s * Math.min(l,1-l);
-  const f = n => l - a*Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n),1)));
-  const toHex = x => Math.round(255*x).toString(16).padStart(2,'0');
-  return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
+function isValidHex(v){
+  return /^[0-9a-fA-F]{6}$/.test(v);
 }
-function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
-function isValidHex(v){return /^[0-9a-fA-F]{6}$/.test(v);}
 
 /* ---------------- tabs ---------------- */
 const ptabs = document.querySelectorAll('.ptab');
@@ -215,86 +206,280 @@ function showToast(text, hex){
 }
 
 /* ---------------- Variety: build 198 colours in 10 collections ---------------- */
-function nameList(count, adjectives, nouns){
-  const combos = [];
-  for(let a=0; a<adjectives.length; a++){
-    for(let n=0; n<nouns.length; n++){
-      combos.push(adjectives[a] + ' ' + nouns[n]);
-    }
-  }
-  return combos.slice(0, count);
-}
+const collections = {
+ "Neutrals":[ 
+    {name:"Chalk", hex:"#F4F1EA"},
+    { name: "Alabaster", hex: "#EDEAE0" },
+    { name: "Bone", hex: "#E3DAC9" },
+    { name: "Linen", hex: "#DED5C4" },
+    { name: "Oatmeal", hex: "#D5CAB5" },
+    { name: "Parchment", hex: "#E9DFC9" },
+    { name: "Putty", hex: "#C8BBA5" },
+    { name: "Greige", hex: "#BEB6A8" },
+    { name: "Pebble", hex: "#ACA699" },
+    { name: "Mushroom", hex: "#B3A397" },
+    { name: "Sandstone", hex: "#C4AF92" },
+    { name: "Biscuit", hex: "#CDB595" },
+    { name: "Driftwood", hex: "#A39580" },
+    { name: "Fawn", hex: "#A18A72" },
+    { name: "Taupe", hex: "#8B7D6B" },
+    { name: "Stone", hex: "#8F897D" },
+    { name: "Sage Stone", hex: "#9A9C8C" },
+    { name: "Dove", hex: "#B7B4AC" },
+    { name: "Cocoa Ash", hex: "#6E6257" },
+    { name: "Dark Taupe", hex: "#51463B" },
+  ],
+  
+  
+  "Monochrome": [
+     { name: "Paper", hex: "#F7F6F3" },
+    { name: "Porcelain", hex: "#EEEDEA" },
+    { name: "Mist", hex: "#E3E2DF" },
+    { name: "Pearl Grey", hex: "#D7D6D2" },
+    { name: "Cloud", hex: "#CACAC6" },
+    { name: "Silver", hex: "#BCBCB8" },
+    { name: "Pumice", hex: "#AEAEAA" },
+    { name: "Ash", hex: "#A0A09C" },
+    { name: "Cement", hex: "#929290" },
+    { name: "Pewter", hex: "#848483" },
+    { name: "Flint", hex: "#767676" },
+    { name: "Slate Grey", hex: "#696969" },
+    { name: "Iron", hex: "#5D5D5E" },
+    { name: "Shadow", hex: "#515253" },
+    { name: "Graphite", hex: "#464749" },
+    { name: "Anthracite", hex: "#3C3D40" },
+    { name: "Charcoal", hex: "#323336" },
+    { name: "Ink", hex: "#29292C" },
+    { name: "Onyx", hex: "#202022" },
+    { name: "Soft Black", hex: "#171718" },
+  ],
 
-const collections = [
-  { name:"Neutrals", count:24, dot:"#b9bcc4",
-    adjectives:["Soft","Warm","Cool","Muted","Pale","Deep"], nouns:["Grey","Stone","Fog","Linen"],
-    gen:(i,n)=>{ const l = 95 - (i/(n-1))*88; const h = 40; const s = 4; return hslToHex(h,s,l); } },
-  { name:"Monochrome", count:16, dot:"#333",
-    adjectives:["Pure","Deep","Ash","Smoke"], nouns:["Black","Charcoal","Slate","White"],
-    gen:(i,n)=>{ const l = 96 - (i/(n-1))*94; return hslToHex(0,0,l); } },
-  { name:"Earth Tones", count:20, dot:"#a9744f",
-    adjectives:["Warm","Burnt","Dusty","Golden","Rich"], nouns:["Clay","Terracotta","Umber","Sienna"],
-    gen:(i,n)=>{ const h = 22 + (i/(n-1))*30; const s = 38 + (i%3)*10; const l = 62 - (i%4)*10; return hslToHex(h,s,l); } },
-  { name:"Wood & Timber", count:20, dot:"#8a5a34",
-    adjectives:["Weathered","Honeyed","Toasted","Smoked","Natural"], nouns:["Oak","Walnut","Cedar","Teak"],
-    gen:(i,n)=>{ const h = 26 + (i/(n-1))*18; const s = 45 + (i%3)*8; const l = 55 - (i%4)*9; return hslToHex(h,s,l); } },
-  { name:"Water & Sky", count:20, dot:"#4a90c4",
-    adjectives:["Clear","Deep","Misty","Pale","Bright"], nouns:["Sky","Ocean","Lagoon","Horizon"],
-    gen:(i,n)=>{ const h = 188 + (i/(n-1))*48; const s = 55 + (i%3)*10; const l = 68 - (i%4)*11; return hslToHex(h,s,l); } },
-  { name:"Fire & Sunset", count:20, dot:"#e0603f",
-    adjectives:["Blazing","Warm","Molten","Ember","Golden"], nouns:["Sunset","Flame","Coral","Amber"],
-    gen:(i,n)=>{ const h = (i/(n-1))*32; const s = 70 + (i%3)*8; const l = 65 - (i%4)*10; return hslToHex(h,s,l); } },
-  { name:"Foliage & Botanicals", count:20, dot:"#4f9d5e",
-    adjectives:["Fresh","Deep","Sage","Mossy","Verdant"], nouns:["Leaf","Fern","Meadow","Ivy"],
-    gen:(i,n)=>{ const h = 78 + (i/(n-1))*66; const s = 40 + (i%3)*12; const l = 58 - (i%4)*9; return hslToHex(h,s,l); } },
-  { name:"Metals & Minerals", count:18, dot:"#9a9a8c",
-    adjectives:["Brushed","Polished","Antique","Oxidized","Raw"], nouns:["Steel","Bronze","Copper","Mineral"],
-    gen:(i,n)=>{ const h = (i*47) % 360; const s = 12 + (i%3)*6; const l = 70 - (i%5)*11; return hslToHex(h,s,l); } },
-  { name:"Pastels", count:20, dot:"#f2c9d8",
-    adjectives:["Soft","Sweet","Powder","Milky","Whisper"], nouns:["Blush","Petal","Cream","Sky"],
-    gen:(i,n)=>{ const h = (i/(n-1))*340; const s = 55 + (i%2)*10; const l = 86 - (i%3)*6; return hslToHex(h,s,l); } },
-  { name:"Jewel Tones", count:20, dot:"#7c3fae",
-    adjectives:["Royal","Deep","Rich","Midnight","Vivid"], nouns:["Emerald","Sapphire","Amethyst","Ruby"],
-    gen:(i,n)=>{ const h = (i/(n-1))*330; const s = 60 + (i%3)*12; const l = 34 - (i%3)*6; return hslToHex(h,s,clamp(l,18,44)); } },
-];
+  "Earth Tones": [
+     { name: "Clay", hex: "#B66A50" },
+    { name: "Terracotta", hex: "#C0643F" },
+    { name: "Burnt Sienna", hex: "#A4512F" },
+    { name: "Brick", hex: "#93452F" },
+    { name: "Red Soil", hex: "#8A3B24" },
+    { name: "Rust", hex: "#9C4F24" },
+    { name: "Adobe", hex: "#BD8262" },
+    { name: "Ochre", hex: "#C28E3C" },
+    { name: "Raw Sienna", hex: "#B07A3E" },
+    { name: "Mustard Earth", hex: "#A88A35" },
+    { name: "Sand", hex: "#C8AD7F" },
+    { name: "Camel", hex: "#B8935F" },
+    { name: "Umber", hex: "#6B5440" },
+    { name: "Walnut", hex: "#5C4433" },
+    { name: "Espresso", hex: "#3F2E24" },
+    { name: "Olive", hex: "#6F6B3A" },
+    { name: "Moss", hex: "#5F6544" },
+    { name: "Sage", hex: "#8D9477" },
+    { name: "Savanna Grass", hex: "#A69A62" },
+    { name: "River Stone", hex: "#7C7568" },
+  ],
+  
+  "Wood Tones": [
+     { name: "Birch", hex: "#E3D3B8" },
+    { name: "Maple", hex: "#D9BE93" },
+    { name: "Ash Wood", hex: "#CBB393" },
+    { name: "Pine", hex: "#D2AE73" },
+    { name: "Light Oak", hex: "#BF9D6E" },
+    { name: "Honey Oak", hex: "#B5874B" },
+    { name: "Teak", hex: "#9C6B3C" },
+    { name: "Cedar", hex: "#99593D" },
+    { name: "Cherrywood", hex: "#863F2F" },
+    { name: "Mahogany", hex: "#6E2F25" },
+    { name: "Acacia", hex: "#8F6238" },
+    { name: "Olive Wood", hex: "#7D6A45" },
+    { name: "Chestnut", hex: "#7A4A32" },
+    { name: "Walnut", hex: "#5C4433" },
+    { name: "Mvule", hex: "#6B4A2B" },
+    { name: "Rosewood", hex: "#55291F" },
+    { name: "Smoked Oak", hex: "#5A4C3E" },
+    { name: "Weathered Teak", hex: "#978A78" },
+    { name: "Driftwood", hex: "#A89C8A" },
+    { name: "Ebony", hex: "#2E2620" },
+  ],
+  "Water & Sky": [
+    { name: "Cloud White", hex: "#F1F4F5" },
+    { name: "Morning Mist", hex: "#DDE6E8" },
+    { name: "Sea Foam", hex: "#CFE3DC" },
+    { name: "Powder Blue", hex: "#BFD3DF" },
+    { name: "Pale Sky", hex: "#AECBE0" },
+    { name: "Horizon", hex: "#93B7D1" },
+    { name: "Shallows", hex: "#8FC1BE" },
+    { name: "Lagoon", hex: "#4F9C9C" },
+    { name: "Cornflower", hex: "#6F92C4" },
+    { name: "Rain Grey", hex: "#8E9CA6" },
+    { name: "Storm Blue", hex: "#667A8A" },
+    { name: "Lake", hex: "#4C7D9E" },
+    { name: "Ocean", hex: "#2F6690" },
+    { name: "Deep Teal", hex: "#24646B" },
+    { name: "Azure", hex: "#3A7CB8" },
+    { name: "Harbour", hex: "#3D5A73" },
+    { name: "Twilight", hex: "#475581" },
+    { name: "Marine", hex: "#24476B" },
+    { name: "Deep Sea", hex: "#1B3A4F" },
+    { name: "Midnight", hex: "#17233D" },
+  ],
 
-const totalCount = collections.reduce((a,c)=>a+c.count,0);
-document.getElementById('variety-meta').textContent = `${totalCount} colours across ${collections.length} collections`;
+  "Fire & Sunset": [
+       { name: "First Light", hex: "#FBE3C4" },
+    { name: "Apricot", hex: "#F5C396" },
+    { name: "Peach Glow", hex: "#F2AC88" },
+    { name: "Coral", hex: "#E8846B" },
+    { name: "Salmon Dusk", hex: "#D98577" },
+    { name: "Marigold", hex: "#EBA83A" },
+    { name: "Amber", hex: "#D98E27" },
+    { name: "Tangerine", hex: "#DE7430" },
+    { name: "Flame", hex: "#CF5327" },
+    { name: "Ember", hex: "#B23F25" },
+    { name: "Lava", hex: "#9E2F22" },
+    { name: "Crimson", hex: "#8C2330" },
+    { name: "Terracotta Sun", hex: "#C0603F" },
+    { name: "Golden Hour", hex: "#D9A45B" },
+    { name: "Rose Dusk", hex: "#BF6F72" },
+    { name: "Mauve Sky", hex: "#9C6680" },
+    { name: "Plum Horizon", hex: "#6F3F63" },
+    { name: "Violet Dusk", hex: "#55416E" },
+    { name: "Burnt Orange", hex: "#A84E1E" },
+    { name: "Charred Red", hex: "#4F1F1B" },
+  ],
+  
+    "Foliage & Botanicals": [
+    { name: "Dew", hex: "#DCE5CF" },
+    { name: "Celadon", hex: "#BFD3B4" },
+    { name: "Eucalyptus", hex: "#9DB5A2" },
+    { name: "Sage", hex: "#9CAF88" },
+    { name: "Pistachio", hex: "#B5C98E" },
+    { name: "Spring Leaf", hex: "#8FB35A" },
+    { name: "Fern", hex: "#5F8A4B" },
+    { name: "Banana Leaf", hex: "#4E7D3A" },
+    { name: "Olive", hex: "#75763A" },
+    { name: "Moss", hex: "#6B7544" },
+    { name: "Thyme", hex: "#6F7F64" },
+    { name: "Aloe", hex: "#7FA591" },
+    { name: "Forest", hex: "#2F5D3A" },
+    { name: "Ivy", hex: "#3E6B47" },
+    { name: "Deep Jungle", hex: "#1F4030" },
+    { name: "Bougainvillea", hex: "#B8336A" },
+    { name: "Hibiscus", hex: "#C2374A" },
+    { name: "Jacaranda", hex: "#8E7CC3" },
+    { name: "Frangipani", hex: "#F4D77A" },
+    { name: "Protea", hex: "#D98C9A" },
+  ],
+  "Metals & Minerals": [
+    { name: "Pearl", hex: "#E8E4DA" },
+    { name: "Platinum", hex: "#DAD9D5" },
+    { name: "Silver", hex: "#BDC0C2" },
+    { name: "Aluminium", hex: "#A7ABAE" },
+    { name: "Zinc", hex: "#8D9294" },
+    { name: "Steel", hex: "#6F7C85" },
+    { name: "Pewter", hex: "#7B7C78" },
+    { name: "Gunmetal", hex: "#474E54" },
+    { name: "Iron", hex: "#3F4245" },
+    { name: "Champagne Gold", hex: "#D6C299" },
+    { name: "Gold", hex: "#C5A04A" },
+    { name: "Brass", hex: "#AE8E45" },
+    { name: "Bronze", hex: "#8C6A3B" },
+    { name: "Copper", hex: "#B46F4A" },
+    { name: "Verdigris", hex: "#5E9C8B" },
+    { name: "Malachite", hex: "#1F7A5C" },
+    { name: "Lapis", hex: "#26498C" },
+    { name: "Amethyst", hex: "#75569A" },
+    { name: "Slate", hex: "#596269" },
+    { name: "Obsidian", hex: "#1E1F22" },
+  ],
+  "Pastels": [
+    { name: "Vanilla", hex: "#F8EFCB" },
+    { name: "Butter", hex: "#F7E6A6" },
+    { name: "Peach", hex: "#F9D3B8" },
+    { name: "Apricot Milk", hex: "#F6C7A3" },
+    { name: "Blush", hex: "#F4CFD0" },
+    { name: "Rose Water", hex: "#EFBFC7" },
+    { name: "Petal Pink", hex: "#F2C4DA" },
+    { name: "Orchid Mist", hex: "#E3C6E3" },
+    { name: "Lilac", hex: "#D5C6E8" },
+    { name: "Lavender", hex: "#C6C3E6" },
+    { name: "Periwinkle", hex: "#BFCBEA" },
+    { name: "Baby Blue", hex: "#C3DAEE" },
+    { name: "Sky Tint", hex: "#CBE7F0" },
+    { name: "Aqua Milk", hex: "#C4E8E1" },
+    { name: "Mint", hex: "#CBEBD3" },
+    { name: "Pale Sage", hex: "#D3DFC6" },
+    { name: "Pear", hex: "#E1EBB8" },
+    { name: "Coral Cream", hex: "#F5BFB0" },
+    { name: "Sand Blush", hex: "#E8D3C3" },
+    { name: "Cloud Grey", hex: "#E2E1E4" },
+  ],
+
+   "Jewel Tones": [
+    { name: "Ruby", hex: "#9B111E" },
+    { name: "Garnet", hex: "#733635" },
+    { name: "Carnelian", hex: "#B3401E" },
+    { name: "Fire Opal", hex: "#D1542B" },
+    { name: "Topaz", hex: "#C98A1B" },
+    { name: "Citrine", hex: "#C9A413" },
+    { name: "Peridot", hex: "#8A9A2B" },
+    { name: "Jade", hex: "#00875A" },
+    { name: "Emerald", hex: "#046A45" },
+    { name: "Malachite", hex: "#0B5D48" },
+    { name: "Turquoise", hex: "#0F8B8D" },
+    { name: "Aquamarine", hex: "#2A9D8F" },
+    { name: "Blue Topaz", hex: "#1F7EA1" },
+    { name: "Sapphire", hex: "#0F52BA" },
+    { name: "Lapis", hex: "#26498C" },
+    { name: "Tanzanite", hex: "#3F3A8C" },
+    { name: "Amethyst", hex: "#6B3FA0" },
+    { name: "Plum Spinel", hex: "#6A2C70" },
+    { name: "Tourmaline", hex: "#A8326E" },
+    { name: "Rose Garnet", hex: "#8E2F55" },
+  ],
+};
+
+const groups = Object.entries(collections);
+const totalCount = groups.reduce((sum, [, colours]) => sum + colours.length, 0);
+const defaultMeta = `${totalCount} colours across ${groups.length} collections`;
+document.getElementById('variety-meta').textContent = defaultMeta;
 
 const scroll = document.getElementById('variety-scroll');
-collections.forEach(col=>{
+groups.forEach(([groupName, colours]) => {
   const catEl = document.createElement('div');
   catEl.className = 'cat';
-  catEl.dataset.cat = col.name.toLowerCase();
+  catEl.dataset.cat = groupName.toLowerCase();
 
+  const dot = colours[Math.floor(colours.length / 2)].hex;
   const head = document.createElement('div');
   head.className = 'cat-head';
-  head.innerHTML = `<span class="cat-name"><span class="dot" style="background:${col.dot}"></span>${col.name}</span><span class="cat-count">${col.count}</span>`;
+  head.innerHTML = `<span class="cat-name"><span class="dot" style="background:${dot}"></span>${groupName}</span><span class="cat-count">${colours.length}</span>`;
   catEl.appendChild(head);
 
   const swatch = document.createElement('div');
   swatch.className = 'cat-swatch';
-  const names = nameList(col.count, col.adjectives, col.nouns);
-  for(let i=0;i<col.count;i++){
-    const hex = col.gen(i, col.count);
-    const name = names[i] || `${col.name} ${String(i+1).padStart(2,'0')}`;
+  colours.forEach(({ name, hex }) => {
     const sw = document.createElement('div');
     sw.className = 'v-swatch';
     sw.dataset.hex = hex.toLowerCase();
     sw.dataset.name = name.toLowerCase();
     sw.title = hex.toUpperCase();
     sw.innerHTML = `<div class="box" style="background:${hex}"></div><span class="lbl">${name}</span>`;
-    sw.addEventListener('click', ()=>{
-      sw.querySelector('.box').classList.add('just-added');
-      setTimeout(()=>sw.querySelector('.box').classList.remove('just-added'), 500);
-      copyToClipboard(hex.toUpperCase());
-      addToPalette(hex, { toastPrefix:`Copied ${hex.toUpperCase()}` });
-    });
+  sw.addEventListener('click', () => {
+  sw.querySelector('.box').classList.add('just-added');
+  setTimeout(() => sw.querySelector('.box').classList.remove('just-added'), 500);
+  copyToClipboard(hex.slice(1).toUpperCase());
+  addToPalette(hex, { toastPrefix: `Copied ${hex.slice(1).toUpperCase()}` });
+  if (window.setLastColour) window.setLastColour(hex);
+});
     swatch.appendChild(sw);
-  }
+  });
   catEl.appendChild(swatch);
   scroll.appendChild(catEl);
 });
+
+ 
+
+ 
+ 
+
 
 /* ---------------- Variety search filter ---------------- */
 document.getElementById('variety-search-input').addEventListener('input', e=>{
@@ -310,7 +495,7 @@ document.getElementById('variety-search-input').addEventListener('input', e=>{
     cat.classList.toggle('hidden', visibleInCat===0);
     visibleTotal += visibleInCat;
   });
-  document.getElementById('variety-meta').textContent = q ? `${visibleTotal} colours match "${q}"` : `${totalCount} colours across ${collections.length} collections`;
+  document.getElementById('variety-meta').textContent = q ? `${visibleTotal} colours match "${q}"` : defaultMeta;
 });
 
 

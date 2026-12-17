@@ -15,16 +15,34 @@ function loadImage(src) {
 // ── HOUSES ──
 // One entry per house. Keys must match the ids in house-picker.js.
 // Part names (upper, lower, ...) must match the keys used in chosenColor.
+
+let beautySet = {};
+let currentTime = 'daylight';
+
+function pickBeauty() {
+  beauty= beautySet[currentTime] || Object.values(beautySet).find(Boolean);
+}
+
+
 const houses = {
   'Country-villa': {
-    beauty: '2d/night.png',
+    beauty: {
+       daylight:'2d/night.png',
+       noon: '2d/night.png', 
+       night: '2d/night.png',
+    },
     masks: {
       upper: ['2d/upper.png'],
       lower: ['2d/lowerr.png',],
     },
   },
-  'Modern-Villa': {                       // put your earlier house's files here
-    beauty: '2d/whole-house.png',
+
+  'Modern-Villa': {                       
+    beauty: { 
+      daylight: '2d/whole-house.png',
+       noon: '2d/whole-house.png', 
+       night: '2d/whole-house.png',
+    },
     masks: {
       upper: ['2d/first-floor0052.png'],
       lower: ['2d/slab0052.png'],
@@ -89,15 +107,21 @@ async function loadHouse(id) {
   canvas.style.opacity = '0.4';
 
   try {
-    const newBeauty = await loadImage(cfg.beauty);
-    const parts = Object.keys(cfg.masks);
+    const times = Object.keys (cfg.beauty);
+    const shots = await Promise.all(
+      times.map(t => loadImage(cfg.beauty[t]).catch(()=>null))
+    );
+    if (!shots.some(Boolean)) throw new Error(`No renders for ${id}`);
+    const parts= Object.keys(cfg.masks);
     const loaded = await Promise.all(
       parts.map(p => Promise.all(cfg.masks[p].map(loadImage)))
     );
     if (token !== loadToken) return;            // a newer click won
 
-    beauty = newBeauty;
-    W = beauty.width;
+    beautySet = {};
+    times.forEach((t,i) => { beautySet[t] = shots[i]; });
+    pickBeauty();
+    W= beauty.width;
     H = beauty.height;
     canvas.width = W;  canvas.height = H;
     buffer.width = W;  buffer.height = H;
@@ -133,12 +157,9 @@ window.switchTab = function (el) {
 window.setLight = function (mode, btn) {
   document.querySelectorAll('.light-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  const filters = {
-    daylight: 'none',
-    golden: 'sepia(0.35) saturate(1.2) brightness(1.03)',
-    night: 'brightness(0.45) saturate(0.8) hue-rotate(190deg)',
-  };
-  canvas.style.filter = filters[mode] || 'none';
+  currentTime = mode;
+  pickBeauty();
+  render();
 };
 
 // Maps whatever name your swatches send to the chosenColor keys
